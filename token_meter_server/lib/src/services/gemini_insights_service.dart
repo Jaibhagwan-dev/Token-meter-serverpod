@@ -9,8 +9,10 @@ import '../generated/protocol.dart';
 /// Generates token-efficiency insights using Google Gemini when configured,
 /// falling back cleanly to deterministic telemetry heuristics otherwise.
 class GeminiInsightsService {
-  static const String _geminiEndpoint =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  static const List<String> _geminiModels = [
+    'gemini-flash-latest',
+    'gemini-3.5-flash-lite',
+  ];
 
   /// Generates up to 4 optimization insights for the provided telemetry.
   static Future<List<OptimizationInsight>> generateInsights({
@@ -93,81 +95,104 @@ $telemetrySummary
 
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final uri = Uri.parse('$_geminiEndpoint?key=$apiKey');
-      final request = await client.postUrl(uri);
-      request.headers.contentType = ContentType.json;
-      request.write(
-        jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': prompt},
+      Object? lastError;
+      for (final model in _geminiModels) {
+        try {
+          final uri = Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
+          );
+          final request = await client.postUrl(uri);
+          request.headers.contentType = ContentType.json;
+          request.headers.set('x-goog-api-key', apiKey);
+          request.write(
+            jsonEncode({
+              'contents': [
+                {
+                  'parts': [
+                    {'text': prompt},
+                  ],
+                },
               ],
-            },
-          ],
-          'generationConfig': {
-            'temperature': 0.2,
-            'responseMimeType': 'application/json',
-          },
-        }),
-      );
+              'generationConfig': {
+                'temperature': 0.2,
+                'responseMimeType': 'application/json',
+              },
+            }),
+          );
 
-      final response = await request.close().timeout(
-        const Duration(seconds: 15),
-      );
-      final body = await utf8.decodeStream(response);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException(
-          'Gemini HTTP ${response.statusCode}: $body',
-          uri: uri,
-        );
-      }
+          final response = await request.close().timeout(
+            const Duration(seconds: 20),
+          );
+          final body = await utf8.decodeStream(response);
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            lastError = HttpException(
+              'Gemini ($model) HTTP ${response.statusCode}: $body',
+              uri: uri,
+            );
+            continue;
+          }
 
-      final decoded = jsonDecode(body) as Map<String, dynamic>;
-      final candidates = decoded['candidates'] as List<dynamic>?;
-      if (candidates == null || candidates.isEmpty) {
-        return [];
-      }
-      final content = candidates.first['content'] as Map<String, dynamic>?;
-      final parts = content?['parts'] as List<dynamic>?;
-      if (parts == null || parts.isEmpty) {
-        return [];
-      }
-      var rawText = (parts.first['text'] as String? ?? '').trim();
-      rawText = _stripMarkdownFences(rawText);
+          final decoded = jsonDecode(body) as Map<String, dynamic>;
+          final candidates = decoded['candidates'] as List<dynamic>?;
+          if (candidates == null || candidates.isEmpty) {
+            continue;
+          }
+          final content = candidates.first['content'] as Map<String, dynamic>?;
+          final parts = content?['parts'] as List<dynamic>?;
+          if (parts == null || parts.isEmpty) {
+            continue;
+          }
+          var rawText = (parts.first['text'] as String? ?? '').trim();
+          rawText = _stripMarkdownFences(rawText);
 
-      final parsed = jsonDecode(rawText);
-      if (parsed is! List) return [];
+          final parsed = jsonDecode(rawText);
+          final items = parsed is List
+              ? parsed
+              : (parsed is Map<String, dynamic> && parsed['insights'] is List
+                    ? parsed['insights'] as List<dynamic>
+                    : null);
+          if (items == null) continue;
 
-      final now = DateTime.now().toUtc();
-      final results = <OptimizationInsight>[];
-      for (final item in parsed.take(4)) {
-        if (item is! Map<String, dynamic>) continue;
-        final title = (item['title'] as String? ?? '').trim();
-        final summary = (item['summary'] as String? ?? '').trim();
-        final recommendation = (item['recommendation'] as String? ?? '').trim();
-        if (title.isEmpty || summary.isEmpty || recommendation.isEmpty) {
-          continue;
+          final now = DateTime.now().toUtc();
+          final results = <OptimizationInsight>[];
+          for (final item in items.take(4)) {
+            if (item is! Map<String, dynamic>) continue;
+            final title = (item['title'] as String? ?? '').trim();
+            final summary = (item['summary'] as String? ?? '').trim();
+            final recommendation = (item['recommendation'] as String? ?? '')
+                .trim();
+            if (title.isEmpty || summary.isEmpty || recommendation.isEmpty) {
+              continue;
+            }
+            results.add(
+              OptimizationInsight(
+                projectId: projectId,
+                title: title,
+                summary: summary,
+                recommendation: recommendation,
+                category: _validCategory(item['category'] as String?),
+                severity: _validSeverity(item['severity'] as String?),
+                estimatedSavingsTokens:
+                    (item['estimatedSavingsTokens'] as num?)?.toInt() ?? 0,
+                estimatedSavingsUsd:
+                    (item['estimatedSavingsUsd'] as num?)?.toDouble() ?? 0.0,
+                source: 'gemini',
+                isSampleData: isSample,
+                createdAt: now,
+              ),
+            );
+          }
+          if (results.isNotEmpty) {
+            return results;
+          }
+        } catch (e) {
+          lastError = e;
         }
-        results.add(
-          OptimizationInsight(
-            projectId: projectId,
-            title: title,
-            summary: summary,
-            recommendation: recommendation,
-            category: _validCategory(item['category'] as String?),
-            severity: _validSeverity(item['severity'] as String?),
-            estimatedSavingsTokens:
-                (item['estimatedSavingsTokens'] as num?)?.toInt() ?? 0,
-            estimatedSavingsUsd:
-                (item['estimatedSavingsUsd'] as num?)?.toDouble() ?? 0.0,
-            source: 'gemini',
-            isSampleData: isSample,
-            createdAt: now,
-          ),
-        );
       }
-      return results;
+      if (lastError != null) {
+        throw lastError;
+      }
+      return [];
     } finally {
       client.close(force: true);
     }
