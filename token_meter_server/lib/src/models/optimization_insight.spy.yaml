@@ -1,0 +1,29 @@
+### An actionable token optimization insight generated from telemetry patterns.
+class: OptimizationInsight
+table: optimization_insights
+fields:
+  ### Optional project ID if this insight applies to a specific project.
+  projectId: int?, relation(parent=projects, onDelete=Cascade)
+  ### Concise title for the optimization finding.
+  title: String
+  ### Explanation of the detected consumption or waste pattern.
+  summary: String
+  ### Concrete engineering action to reduce token waste or cost.
+  recommendation: String
+  ### Category (repeated_context, context_bloat, model_rightsizing, spike_alert).
+  category: String
+  ### Severity level (high, medium, low).
+  severity: String
+  ### Estimated monthly or window token savings if addressed.
+  estimatedSavingsTokens: int
+  ### Estimated cost savings in USD if addressed.
+  estimatedSavingsUsd: double
+  ### Analyzer source: gemini or heuristic.
+  source: String
+  ### True when generated over sample telemetry.
+  isSampleData: bool
+  ### Timestamp when the insight was generated.
+  createdAt: DateTime
+indexes:
+  insight_project_created_idx:
+    fields: projectId, createdAt

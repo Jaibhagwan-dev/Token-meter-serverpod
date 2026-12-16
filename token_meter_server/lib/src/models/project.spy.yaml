@@ -1,0 +1,22 @@
+### An AI-assisted developer project tracked by Token Meter.
+class: Project
+table: projects
+fields:
+  ### Display name of the project.
+  name: String
+  ### URL-friendly unique identifier for the project.
+  slug: String
+  ### Optional short description of the project.
+  description: String?
+  ### Primary AI provider used by this project (e.g. google, openai, anthropic).
+  defaultProvider: String
+  ### Optional monthly AI spend budget in USD.
+  monthlyBudgetUsd: double?
+  ### Timestamp when the project was created.
+  createdAt: DateTime
+  ### Timestamp when the project was last updated.
+  updatedAt: DateTime
+indexes:
+  project_slug_idx:
+    fields: slug
+    unique: true

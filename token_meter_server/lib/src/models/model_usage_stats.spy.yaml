@@ -1,0 +1,9 @@
+### Aggregated usage metrics grouped by provider and model.
+class: ModelUsageStats
+fields:
+  provider: String
+  model: String
+  totalTokens: int
+  costUsd: double
+  requests: int
+  avgWasteScore: double

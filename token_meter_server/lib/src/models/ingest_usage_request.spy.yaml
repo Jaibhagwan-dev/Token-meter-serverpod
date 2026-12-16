@@ -1,0 +1,25 @@
+### Input payload for ingesting an AI usage telemetry event.
+class: IngestUsageRequest
+fields:
+  ### Target project ID.
+  projectId: int
+  ### Optional session identifier.
+  sessionKey: String?
+  ### AI provider (google, openai, anthropic, etc.).
+  provider: String
+  ### Model identifier.
+  model: String
+  ### Originating tool (vscode, cursor, claude_code, api, sdk, manual).
+  sourceTool: String
+  ### Input prompt tokens.
+  inputTokens: int
+  ### Output completion tokens.
+  outputTokens: int
+  ### System prompt + history context tokens.
+  contextTokens: int
+  ### Optional hash representing the system/context payload for repetition detection.
+  promptHash: String?
+  ### Optional short description of the prompt/task.
+  promptPreview: String?
+  ### Optional explicit cost in USD; computed from model pricing when omitted.
+  estimatedCostUsd: double?

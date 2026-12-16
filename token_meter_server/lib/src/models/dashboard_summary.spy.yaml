@@ -1,0 +1,21 @@
+### Aggregated dashboard response powering the Token Meter overview.
+class: DashboardSummary
+fields:
+  totalTokens: int
+  totalInputTokens: int
+  totalOutputTokens: int
+  totalContextTokens: int
+  estimatedSpendUsd: double
+  requestCount: int
+  flaggedRequestCount: int
+  potentialWastePercent: double
+  potentialSavingsUsd: double
+  inputSharePercent: double
+  outputSharePercent: double
+  contextSharePercent: double
+  isSampleData: bool
+  projects: List<ProjectStats>
+  dailyTrend: List<DailyUsagePoint>
+  modelBreakdown: List<ModelUsageStats>
+  recentEvents: List<UsageEvent>
+  insights: List<OptimizationInsight>

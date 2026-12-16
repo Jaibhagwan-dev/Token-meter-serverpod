@@ -1,0 +1,9 @@
+### Aggregated token and waste metrics for a single project.
+class: ProjectStats
+fields:
+  project: Project
+  totalTokens: int
+  estimatedSpendUsd: double
+  requestCount: int
+  wastePercent: double
+  flaggedEventsCount: int

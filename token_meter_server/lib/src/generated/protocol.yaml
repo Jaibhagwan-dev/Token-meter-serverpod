@@ -1,0 +1,30 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+insights:
+  - listInsights:
+  - analyzeAndGenerateInsights:
+project:
+  - listProjects:
+  - createProject:
+  - deleteProject:
+usage:
+  - getDashboardSummary:
+  - listUsageEvents:
+  - ingestUsageEvent:
+  - seedSampleData:
+  - clearSampleData:
+greeting:
+  - hello:

@@ -1,0 +1,9 @@
+### Daily aggregated token breakdown point for trend charts.
+class: DailyUsagePoint
+fields:
+  dateLabel: String
+  inputTokens: int
+  outputTokens: int
+  contextTokens: int
+  costUsd: double
+  requests: int
